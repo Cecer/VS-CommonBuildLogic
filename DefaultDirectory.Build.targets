@@ -1,0 +1,92 @@
+<Project>
+    <PropertyGroup>
+        <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+        <StagingDir>$(MSBuildThisFileDirectory)/.build/.staging</StagingDir>
+        <ZipOutputDir>$(MSBuildThisFileDirectory)/zips</ZipOutputDir>
+
+        <UpdateModInfoProjectDir>$(MSBuildThisFileDirectory)/.build/VSModBuildTasks</UpdateModInfoProjectDir>
+        <UpdateModInfoProject>$(UpdateModInfoProjectDir)/VSModBuildTasks.csproj</UpdateModInfoProject>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <ProjectStage>$(StagingDir)/$(MSBuildProjectName)</ProjectStage>
+    </PropertyGroup>
+    <PropertyGroup Condition="$(Configuration) == 'Debug'">
+        <IncludeDebugSymbols>true</IncludeDebugSymbols>
+    </PropertyGroup>
+
+    <!-- Custom Tasks -->
+    <UsingTask TaskName="VSModBuildTasks.ConvertJson5ToJson" AssemblyFile="$(MSBuildThisFileDirectory)/.build/VSModBuildTasks/bin/net10.0/VSModBuildTasks.dll" />
+    <UsingTask TaskName="VSModBuildTasks.UpdateModInfo" AssemblyFile="$(MSBuildThisFileDirectory)/.build/VSModBuildTasks/bin/net10.0/VSModBuildTasks.dll" />
+
+    <Target Name="StageFiles" DependsOnTargets="Build">
+        <RemoveDir Directories="$(ProjectStage)" />
+        <MakeDir Directories="$(ProjectStage)" />
+
+        <ItemGroup>
+            <ProjectDlls Include="$(TargetDir)/*.dll" />
+            <ProjectPdbs Include="$(TargetDir)/*.pdb" />
+            <ProjectResources Include="resources/**/*" />
+        </ItemGroup>
+
+        <Copy SourceFiles="@(ProjectDlls)" DestinationFolder="$(ProjectStage)" />
+        <Copy SourceFiles="@(ProjectPdbs)" DestinationFolder="$(ProjectStage)" Condition="$(IncludeDebugSymbols) == 'true'" />
+        <Copy SourceFiles="@(ProjectResources)"  DestinationFolder="$(ProjectStage)/%(RecursiveDir)" />
+    </Target>
+
+    <Target Name="ConvertJson5Files" DependsOnTargets="StageFiles">
+        <ItemGroup>
+            <Json5Files Include="$(ProjectStage)/**/*.json5" />
+        </ItemGroup>
+        <Message Text="Converting JSON5 files for $(MSBuildProjectName): %(Json5Files.FullPath)" Importance="high" />
+        <ConvertJson5ToJson InputFile="%(Json5Files.FullPath)" />
+    </Target>
+    
+    <Target Name="UpdateModInfo" DependsOnTargets="StageFiles;ConvertJson5Files">
+        <Message Text="Updating the modinfo for $(MSBuildProjectName)" Importance="high"/>
+        <UpdateModInfo FilePath="$(ProjectStage)/modinfo.json" ModId="$(ModId)" Version="$(Version)" Title="$(Title)" Description="$(Description)" Authors="$(Authors)" Url="$(Url)" />
+    </Target>
+
+
+    <Target Name="PackageModZip" AfterTargets="Build" DependsOnTargets="StageFiles;ConvertJson5Files;UpdateModInfo">
+        <Message Text="Building $(MSBuildProjectName) as a mod" Importance="high"/>
+        <MakeDir Directories="$(ZipOutputDir)" />
+
+        <PropertyGroup>
+            <ZipOutputName Condition="$(Configuration) == 'Release'">$(MSBuildProjectName)-$(Version)</ZipOutputName>
+            <ZipOutputName Condition="$(Configuration) != 'Release'">$(MSBuildProjectName)-$(Configuration)</ZipOutputName>
+        </PropertyGroup>
+
+        <ZipDirectory SourceDirectory="$(ProjectStage)" DestinationFile="$(ZipOutputDir)/$(MSBuildProjectName)/$(ZipOutputName).zip" Overwrite="true" />
+    </Target>
+    
+    <PropertyGroup Condition="$(PublishToNexus) == 'true'">
+        <BuildSecretsPath>$(MSBuildThisFileDirectory)/.build/secrets.props')</BuildSecretsPath>
+        <BuildSecretsExist>$(Exists('$(BuildSecretsPath)'))</BuildSecretsExist>
+        
+        <ProjectSecretsPath>$(MSBuildThisFileDirectory)/secrets.props')</ProjectSecretsPath>
+        <ProjectSecretsExist>$(Exists('$(ProjectSecretsPath)'))</ProjectSecretsExist>
+    </PropertyGroup>
+    <Import Project="$(BuildSecretsPath)" Condition="$(BuildSecretsExist) == 'true'" />
+    <Import Project="$(ProjectSecretsPath)" Condition="$(ProjectSecretsExist) == 'true'" />
+    <Target Name="ResolveNexusPublishKey">
+        <Message Text="Checking for Nexus publish key" Importance="high"/>
+        <PropertyGroup>
+            <NexusApiKey Condition="'$(NexusApiKey)' != ''">$(DefaultNexusApiKey)</Nexus>
+        </PropertyGroup>
+    </Target>
+    <Target Name="PublishToNexus" AfterTargets="Build" DependsOnTargets="PackageModZip;ResolveNexusPublishKey" Condition="'$(PublishToNexus) == 'true'">
+        <Message Text="Preparing to publish to Nexus" Importance="high"/>
+    
+        <Error Condition="'$(NexusApiKey)' != ''" Text="NexusApiKey was not provided and no DefaultNexusApiKey was provided in secrets.props or .build/secrets.props. Nexus deployment failed!" />
+
+        <Message Condition="'$(NexusApiKey)' != ''" Text="Creating nuget pack..." />
+        <Exec Condition="'$(NexusApiKey)' != ''" Command="dotnet pack --include-source --no-build --output '$(PackStage)'" />
+
+        <Message Condition="'$(NexusApiKey)' != ''" Text="Pushing pack to Nexus..." />
+        <Exec Condition="'$(NexusApiKey)' != ''" Command="dotnet nuget push '$(PackStage)/$(PackageId).$(PackageVersion).nupkg' --source '$(NexusRepoUrl)' --api-key '$(NexusApiKey)'" />
+        <Message Condition="'$(NexusApiKey)' != ''" Text="Pushing symbols pack to Nexus..." />
+        <Exec Condition="'$(NexusApiKey)' != ''" Command="dotnet nuget push '$(PackStage)/$(PackageId).$(PackageVersion).symbols.nupkg' --source '$(NexusRepoUrl)' --api-key '$(NexusApiKey)'" />
+        <Delete Condition="'$(NexusApiKey)' != ''" Files="$(PackStage)" />
+    </Target>
+</Project>
