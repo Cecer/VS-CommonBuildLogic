@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputPath>$(MSBuildProjectDirectory)/bin</OutputPath>
+        <RootNamespace>VSModBuildTasks</RootNamespace>
+        <Version>1.0.1.0</Version>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Build.Framework" Version="18.7.1" />
+        <PackageReference Include="Microsoft.Build.Utilities.Core" Version="18.7.1" />
+        <PackageReference Include="Json5" Version="1.0.4" />
+    </ItemGroup>
+</Project>
