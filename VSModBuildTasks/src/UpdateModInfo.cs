@@ -13,7 +13,6 @@ public class UpdateModInfo : Task
     public string? ModId { get; set; }
     public string? Version { get; set; }
     public string? Title { get; set; }
-    public string? PackageId { get; set; }
     public string? Description { get; set; }
     public string? Authors { get; set; }
     public string? Url { get; set; }
