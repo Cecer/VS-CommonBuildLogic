@@ -1,10 +1,11 @@
+<!-- This file contains common build logic for most of my mods. -->
 <Project>
 
     <!-- Mod Metadata Defaults -->
     <PropertyGroup>
         <Authors>Cecer</Authors>
     </PropertyGroup>
-    
+
     <!-- Compile Configuration Defaults -->
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>

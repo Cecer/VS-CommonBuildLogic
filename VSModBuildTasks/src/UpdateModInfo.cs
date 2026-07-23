@@ -37,18 +37,22 @@ public class UpdateModInfo : Task
         {
             Log.LogError($"JSON file is not a valid object: {FilePath}");
         }
+
         modInfo = null!;
         return false;
     }
-    
+
     private static void SetOrRemove(JsonObject obj, string key, string? value, Func<string, JsonNode?>? transform = null)
     {
         if (!string.IsNullOrWhiteSpace(value))
         {
             var transformedValue = transform != null ? transform(value) : JsonValue.Create(value);
-            if (transformedValue != null) {
+            if (transformedValue != null)
+            {
                 obj[key] = transformedValue;
-            } else {
+            }
+            else
+            {
                 obj.Remove(key);
             }
         }
@@ -64,7 +68,7 @@ public class UpdateModInfo : Task
         {
             return false;
         }
-        
+
         SetOrRemove(modInfo, "version", Version);
         SetOrRemove(modInfo, "name", Title);
         SetOrRemove(modInfo, "description", Description);
@@ -77,7 +81,8 @@ public class UpdateModInfo : Task
                 .Where(a => !string.IsNullOrWhiteSpace(a))
                 .ToArray();
 
-            if (authorArray.Length == 0) {
+            if (authorArray.Length == 0)
+            {
                 return null;
             }
 
@@ -86,9 +91,10 @@ public class UpdateModInfo : Task
             {
                 authorJson.Add(author);
             }
+
             return authorJson;
         });
-        
+
         var updatedJson = modInfo.ToJsonString(JsonConstants.SerializerOptions);
         File.WriteAllText(FilePath, updatedJson);
         Log.LogMessage($"Successfully updated: {FilePath}");

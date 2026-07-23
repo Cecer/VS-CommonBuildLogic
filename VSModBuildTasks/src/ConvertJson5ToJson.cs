@@ -16,13 +16,13 @@ public class ConvertJson5ToJson : Task
             Log.LogError("InputFile is required");
             return false;
         }
-        
+
         var outputFile = InputFile;
         if (InputFile.EndsWith(".json5"))
         {
             outputFile = Path.ChangeExtension(InputFile, ".json");
         }
-        
+
         try
         {
             var jsonContent = File.ReadAllText(InputFile);
@@ -39,7 +39,7 @@ public class ConvertJson5ToJson : Task
         {
             Log.LogErrorFromException(e, false, false, InputFile);
         }
-        
+
         Log.LogMessage($"Converted {InputFile} to {outputFile} and deleted the original");
         return true;
     }
