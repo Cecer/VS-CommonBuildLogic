@@ -1,4 +1,4 @@
 /.staging/
-/UpdateModInfo/bin/
-/UpdateModInfo/obj/
+/VSModBuildTasks/bin/
+/VSModBuildTasks/obj/
 /secrets.props
